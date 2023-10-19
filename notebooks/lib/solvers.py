@@ -2,6 +2,7 @@
 Functions to solve St. Venant-like equations, microplastic and sediment transport down a slope
 """
 
+import sys
 import numpy as np
 
 def water_flux_fd(h, z, qL, qR, u, precipitation, F, hlim, n_mannings, g, n, dt, dx, RHS_hydraulic_gradient):
@@ -33,25 +34,29 @@ def water_flux_fd(h, z, qL, qR, u, precipitation, F, hlim, n_mannings, g, n, dt,
     
     # calculate h and q (q = h*u)
     for i in range(n):
-    
+
+        # add precipitation first
+
+        h[i] = h[i] + precipitation[i] * dt
+        
         # calculate outflux q[i] only if the flow height exceeds the flow limit
         if h[i] > hlim:
             
             # left and right gradient including topo
             if i > 0 and i < n - 1:
-                hL = np.max([z[i] + h[i], z[i-1] + h[i-1]]) - np.max([z[i-1], z[i]])
-                hR = np.max([z[i] + h[i], z[i+1] + h[i+1]]) - np.max([z[i+1], z[i]])
+                hL = np.max([np.max([z[i] + h[i], z[i-1] + h[i-1]]) - np.max([z[i-1], z[i]]), 0])
+                hR = np.max([np.max([z[i] + h[i], z[i+1] + h[i+1]]) - np.max([z[i+1], z[i]]), 0])
                 dhL = ((z[i] + h[i]) - (z[i-1] + h[i-1])) / dx
                 dhR = ((z[i+1] + h[i+1]) - (z[i] + h[i])) / dx
 
             elif i == 0:  # LHS boundary
-                hL = h[i]
-                hR = np.max([z[i] + h[i], z[i+1] + h[i+1]]) - np.max([z[i+1], z[i]])
-                dhL = 0 
+                hL = h[i]  #hlim
+                hR = np.max([np.max([z[i] + h[i], z[i+1] + h[i+1]]) - np.max([z[i+1], z[i]]), 0])
+                dhL = 0
                 dhR = ((z[i+1] + h[i+1]) - (z[i] + h[i])) / dx        
                 
             else:  # RHS boundary
-                hL = np.max([z[i] + h[i], z[i-1] + h[i-1]]) - np.max([z[i-1], z[i]])
+                hL = np.max([np.max([z[i] + h[i], z[i-1] + h[i-1]]) - np.max([z[i-1], z[i]]), 0])
                 dhL = ((z[i] + h[i]) - (z[i-1] + h[i-1])) / dx
                 dhR = RHS_hydraulic_gradient
                 hR = h[i]
@@ -64,31 +69,36 @@ def water_flux_fd(h, z, qL, qR, u, precipitation, F, hlim, n_mannings, g, n, dt,
             q0R =   qR[i] - g * hR * dt * dhR
             
             # solution of quadratic equation
-            alphaL = dt * n_mannings * n_mannings  / np.power(hL, 7.0/3)
-            alpha_qL = 0.5 * (np.sqrt(1 + 4 * alphaL * abs(q0L)) - 1)
-            qnL[i] = q0L / (1 + alpha_qL)
+            if hL > 0:
+                alphaL = dt * n_mannings * n_mannings  / np.power(hL, 7.0/3)
+                alpha_qL = 0.5 * (np.sqrt(1 + 4 * alphaL * abs(q0L)) - 1)
+                qnL[i] = q0L / (1 + alpha_qL)
+            else:
+                qnL[i] = qL[i]
 
-            alphaR = dt * n_mannings * n_mannings  / np.power(hR, 7.0/3)
-            alpha_qR = 0.5 * (np.sqrt(1 + 4 * alphaR * abs(q0R)) - 1)
-            qnR[i] = q0R / (1 + alpha_qR)
+            if hR > 0:
+                alphaR = dt * n_mannings * n_mannings  / np.power(hR, 7.0/3)
+                alpha_qR = 0.5 * (np.sqrt(1 + 4 * alphaR * abs(q0R)) - 1)
+                qnR[i] = q0R / (1 + alpha_qR)
+            else:
+                qnR[i] = qR[i]
         
             # flux limiter
-            if qnL[i]/(hL * np.sqrt(g * hL)) > F:
-                qnL[i] = F * hL * np.sqrt(g * hL)
-            if qnL[i] < 0:
-                qnL[i] = 0
-
-            if qnR[i]/(hR * np.sqrt(g * hR)) > F:
-                qnR[i] = F * hR * np.sqrt(g * hR)
-            if qnR[i] < 0:
-                qnR[i] = 0
+            if hL > 0:
+                if qnL[i]/(hL * np.sqrt(g * hL)) > F:
+                    # print(f'flux limited left [{i}]')
+                    qnL[i] = F * hL * np.sqrt(g * hL)
+            if hR > 0:
+                if qnR[i]/(hR * np.sqrt(g * hR)) > F:
+                    # print(f'flux limited right [{i}]')
+                    qnR[i] = F * hR * np.sqrt(g * hR)
             
         else :
             qnL[i] = 0
             qnR[i] = 0
             
         # new water height
-        hn[i] = h[i] - dt * (qnR[i] - qnL[i]) / dx + dt * precipitation
+        hn[i] = h[i] - dt * (qnR[i] - qnL[i]) / dx
         
         if hn[i] < 0:
             hn[i] = 0
@@ -190,7 +200,7 @@ def threshold_Shields_(Dp, Dm):
     return 0.5588 * sediment_threshold_Shields * np.power(Dp / Dm, -0.503)
 
 
-def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, Csuspmax, n, dt, dx):
+def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, Csuspmax, n, dt, dx, elim):
     """
     Erosion of the active layer to calculate sediment loss for each grain size
     :param h: water depth
@@ -208,6 +218,7 @@ def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, C
     :param n: model domain size
     :param dt: time step size
     :param dx: cell length
+    :param elim: minimum water depth for erosion, transport and depostion
     :return h_eroded: thickness eroded
     :return h_susp: thickness of suspended material in water column
     :return z: topography
@@ -217,17 +228,17 @@ def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, C
     rho_w = 1000
     rho_s = rho_w * (s_s + 1)
 
-    h_eroded = np.zeros((n, 8))  # change in elevation for erosion for each grain size
+    h_eroded = np.zeros((n, len(grain_sizes)))  # change in elevation for erosion for each grain size
     Fs = Fsand_(grains)  # Sand fraction for Wilcock & Crowe
     
     for i in range(n):
-        tau = tau_b_(h[i], u[i], n_mannings)  # shear stress
-        if tau > 0:
+        if h[i] > elim:
+            tau = tau_b_(h[i], u[i], n_mannings)  # shear stress
             ustar = ustar_(h[i], u[i], n_mannings)  # shear velocity
             Dm = Dmedian(grains[i][:], grain_sizes)  # median grain size in active layer
             Ftot = np.sum(grains[i][:])  # sum of grain size thickness
             
-            for j in range(8):
+            for j in range(len(grain_sizes)):
                 Di = grain_sizes[j]           
                 
                 if j == 0:  # microplastic
@@ -268,7 +279,7 @@ def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, C
     return h_eroded, h_susp, z, grains
 
 
-def susp_transport(h, h_susp, qL, qR, n, dt, dx):
+def susp_transport(h, h_susp, qL, qR, n, dt, dx, elim):
     """
     Transport of suspended material
     :param h: water depth
@@ -278,25 +289,23 @@ def susp_transport(h, h_susp, qL, qR, n, dt, dx):
     :param n: model domain size
     :param dt: time step size
     :param dx: cell length
+    :param elim: minimum water depth for erosion, transport and depostion
     :return h_susp: thickness of suspended material in water column
     """
-    for j in range(2):      
+    for j in range(np.shape(h_susp)[1]):      
         for i in range(n):  # calculate the change in suspended load thickness
-            if i > 0:
+            if h[i] > elim:
                 hn_susp = h_susp[i, j] - dt * (qR[i] - qL[i]) / dx * h_susp[i, j] / h[i]
-            else:
-                # bc condition
-                hn_susp = h_susp[i, j]
-    
-            if (hn_susp > 1.0e-32) :
-                h_susp[i, j] = hn_susp
-            else :
-                h_susp[i, j] = 0
+        
+                if (hn_susp > 1.0e-32) :
+                    h_susp[i, j] = hn_susp
+                else :
+                    h_susp[i, j] = 0
     
     return h_susp
 
 
-def deposition(h, h_susp, h_eroded, z, u, grains, drop_velocity, n, dt):
+def deposition(h, h_susp, h_eroded, z, u, grains, drop_velocity, n, dt, dx, elim):
     """
     Thickness deposited
     :param h: water depth
@@ -308,38 +317,41 @@ def deposition(h, h_susp, h_eroded, z, u, grains, drop_velocity, n, dt):
     :param drop_velocity: settling velocity of grains in suspension
     :param n: model domain size
     :param dt: time step size
+    :param dx: cell length
+    :param elim: minimum water depth for erosion, transport and depostion
     :return h_deposit: thickness deposited
     :return z: topography
     :return grains: grain distribution in active layer
     """
     
-    h_deposit = np.zeros((n, 2))  # change in elevation for deposition for suspended material
+    h_deposit = np.zeros((n, len(drop_velocity)))  # change in elevation for deposition for suspended material
     
     for i in range(n):
-         for j in range(8):
-             if j <= 1:  # suspended material
-                 h_deposit[i, j] = dt * drop_velocity[j] * h_susp[i, j] / h[i]
-                 if h_deposit[i, j] > h_susp[i, j]:
-                     h_deposit[i, j] = h_susp[i, j]
-
-                 #if i == n - 1:  # RHS boundary no deposition -> fixed elevation
-                 #    h_deposit[i, j] = 0
-
-                 # update    
-                 h_susp[i, j] = h_susp[i, j] - h_deposit[i, j]
-                 grains[i, j] = grains[i, j] + h_deposit[i, j]
-                 z[i] = z[i] + h_deposit[i, j]
-        
-             else:  # bed load just shifts to the next cell
-                 if u[i] > 0:  # shift if there is a positive flow
-                     if i > 0:  # do nothing for LHS
-                         grains[i, j] = grains[i , j] + h_eroded[i - 1, j]
-                         z[i] = z[i] + h_eroded[i - 1, j]
-                 if u[i] < 0:  # shift if there is a negative flow (should never happen?)
-                     print(f'negative velocity at cell {i}, u[{i}] = {u[i]}')
-                     if i < n - 1:  # do nothing for RHS
-                         grains[i, j] = grains[i, j] + h_eroded[i + 1, j]
-                         z[i] = z[i] + h_eroded[i + 1, j]
+         for j in range(np.shape(grains)[1]):
+             if h[i] > elim:
+                 if j <= 1:  # suspended material
+                     h_deposit[i, j] = dt * drop_velocity[j] * h_susp[i, j] / h[i]
+                     if h_deposit[i, j] > h_susp[i, j]:
+                         h_deposit[i, j] = h_susp[i, j]
+    
+                     #if i == n - 1:  # RHS boundary no deposition -> fixed elevation
+                     #    h_deposit[i, j] = 0
+    
+                     # update    
+                     h_susp[i, j] = h_susp[i, j] - h_deposit[i, j]
+                     grains[i, j] = grains[i, j] + h_deposit[i, j]
+                     z[i] = z[i] + h_deposit[i, j]
+            
+                 else:  # bed load just shifts to the next cell
+                     if u[i] > 0:  # shift if there is a positive flow
+                         if i > 0:  # do nothing for LHS
+                             grains[i, j] = grains[i , j] + (u[i-1] * h_eroded[i - 1, j] - u[i] * h_eroded[i, j]) * dt / dx
+                             z[i] = z[i] + (u[i-1] * h_eroded[i - 1, j] - u[i] * h_eroded[i, j]) * dt / dx
+                         else:
+                             z[i] = z[i] - u[i] * h_eroded[i, j] * dt / dx
+                     if u[i] < 0:  # shift if there is a negative flow (should never happen?)
+                         print(f'negative velocity at cell {i}, u[{i}] = {u[i]}')
+                         sys.exit(1)
 
     return h_deposit, z, grains
 
@@ -359,7 +371,7 @@ def update_strata(grains, strata, active_layer, grain_proportions, n):
         Ftot = np.sum(grains[i, :])  # sum of grain size thickness
         if Ftot < 0.25 * active_layer :  # add the current active layer to the layer below and create a new bottom layer
             print(f'active layer is too thin at cell [{i}]')
-            for j in range(8):
+            for j in range(len(grain_proportions)):
                 grains[i, j] = grains[i, j] + strata[i, 0, j]
             for z in range(np.shape(strata)[1]-1):
                 strata[i, z, :] = strata[i, z+1, :]
@@ -369,7 +381,7 @@ def update_strata(grains, strata, active_layer, grain_proportions, n):
             print(f'active layer is too thick at cell [{i}]')
             for z in range(np.shape(strata)[1]-1, 1, -1):
                 strata[i, z, :] = strata[i, z-1, :]
-            for j in range(8):
+            for j in range(len(grain_proportions)):
                 new_strata = active_layer * grains[i, j] / Ftot
                 strata[i, 0, j] = new_strata
                 grains[i, j] = grains[i, j] - new_strata

@@ -1,0 +1,6 @@
+_build/
+notebooks/.ipynb_checkpoints/
+notebooks/lib/.ipynb_checkpoints/
+notebooks/lib/__pycache__/
+public/
+
