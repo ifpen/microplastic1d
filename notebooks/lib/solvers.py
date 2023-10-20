@@ -279,13 +279,12 @@ def erosion(h, h_susp, z, u, grains, grain_sizes, n_mannings, Cp, g, s_p, s_s, C
     return h_eroded, h_susp, z, grains
 
 
-def susp_transport(h, h_susp, qL, qR, n, dt, dx, elim):
+def susp_transport(h, h_susp, u, n, dt, dx, elim):
     """
     Transport of suspended material
     :param h: water depth
     :param h_susp: thickness of suspended material in water column
-    :param qL: water flux on left edge
-    :param qR: water flux on right edge
+    :param u: water velocity
     :param n: model domain size
     :param dt: time step size
     :param dx: cell length
@@ -294,14 +293,19 @@ def susp_transport(h, h_susp, qL, qR, n, dt, dx, elim):
     """
     for j in range(np.shape(h_susp)[1]):      
         for i in range(n):  # calculate the change in suspended load thickness
+            
             if h[i] > elim:
-                hn_susp = h_susp[i, j] - dt * (qR[i] - qL[i]) / dx * h_susp[i, j] / h[i]
+                
+                if u[i] < 0:  # shift if there is a negative flow (should never happen?)
+                     print(f'negative velocity at cell {i}, u[{i}] = {u[i]}')
+                     sys.exit(1)
+                else:
+                    hn_susp = h_susp[i, j] - (u[i-1] * h_susp[i - 1, j] - u[i] * h_susp[i, j]) * dt / dx
         
                 if (hn_susp > 1.0e-32) :
                     h_susp[i, j] = hn_susp
                 else :
                     h_susp[i, j] = 0
-    
     return h_susp
 
 

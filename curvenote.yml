@@ -1,0 +1,10 @@
+version: 1
+project:
+  title: Microplastic Transport Model 1D
+  jupyter: true
+  requirements:
+    - environment.yml
+  exports:
+    - format: meca
+site:
+  title: Microplastic Transport Model 1D

@@ -2,10 +2,5 @@ name: microplastic1d
 channels:
   - conda-forge
 dependencies:
-  - python>=3.9
-  - pip
   - matplotlib
   - numpy
-  - scipy
-  - jupyterlab
-  - jupyterlab-spellchecker
