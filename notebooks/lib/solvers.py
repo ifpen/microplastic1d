@@ -300,12 +300,8 @@ def susp_transport(h, h_susp, u, n, dt, dx, elim):
                      print(f'negative velocity at cell {i}, u[{i}] = {u[i]}')
                      sys.exit(1)
                 else:
-                    hn_susp = h_susp[i, j] - (u[i-1] * h_susp[i - 1, j] - u[i] * h_susp[i, j]) * dt / dx
-        
-                if (hn_susp > 1.0e-32) :
-                    h_susp[i, j] = hn_susp
-                else :
-                    h_susp[i, j] = 0
+                    h_susp[i, j] = h_susp[i, j] + (u[i-1] * h_susp[i - 1, j] - u[i] * h_susp[i, j]) * dt / dx
+
     return h_susp
 
 
