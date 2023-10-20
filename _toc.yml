@@ -21,3 +21,4 @@ chapters:
   - file: notebooks/microplastic-transport
   - file: notebooks/sensitivity-resolution
   - file: notebooks/sensitivity-mp-location
+  - file: notebooks/sensitivity-mp-prop
