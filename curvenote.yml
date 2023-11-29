@@ -4,6 +4,8 @@ project:
   jupyter: true
   requirements:
     - environment.yml
+  resources:
+    - notebooks/**/*
   exports:
     - format: meca
 site:
