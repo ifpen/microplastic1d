@@ -58,8 +58,11 @@ def water_flux_fd(h, z, qL, qR, u, precipitation, F, hlim, n_mannings, g, n, dt,
             else:  # RHS boundary
                 hL = np.max([np.max([z[i] + h[i], z[i-1] + h[i-1]]) - np.max([z[i-1], z[i]]), 0])
                 dhL = ((z[i] + h[i]) - (z[i-1] + h[i-1])) / dx
-                dhR = RHS_hydraulic_gradient
-                hR = h[i]
+                if RHS_hydraulic_gradient <= 0:
+                    dhR = RHS_hydraulic_gradient
+                else:
+                    dhR = dhL
+                hR = np.max([np.max([z[i] + h[i], 2 * z[i] - z[i-1] + 2 * h[i] - h[i-1]]) - np.max([z[i], 2 * z[i] - z[i-1]]), 0])  #h[i] + h[i] - h[i-1]
             
             #    print(f'hR = {hR} and dhR = {dhR}')
             #if i == n - 2:
@@ -70,14 +73,14 @@ def water_flux_fd(h, z, qL, qR, u, precipitation, F, hlim, n_mannings, g, n, dt,
             
             # solution of quadratic equation
             if hL > 0:
-                alphaL = dt * n_mannings * n_mannings  / np.power(hL, 7.0/3)
+                alphaL = dt * g * n_mannings * n_mannings  / np.power(hL, 7.0/3)
                 alpha_qL = 0.5 * (np.sqrt(1 + 4 * alphaL * abs(q0L)) - 1)
                 qnL[i] = q0L / (1 + alpha_qL)
             else:
                 qnL[i] = qL[i]
 
             if hR > 0:
-                alphaR = dt * n_mannings * n_mannings  / np.power(hR, 7.0/3)
+                alphaR = dt * g * n_mannings * n_mannings  / np.power(hR, 7.0/3)
                 alpha_qR = 0.5 * (np.sqrt(1 + 4 * alphaR * abs(q0R)) - 1)
                 qnR[i] = q0R / (1 + alpha_qR)
             else:
