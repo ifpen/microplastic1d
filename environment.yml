@@ -2,5 +2,6 @@ name: microplastic1d
 channels:
   - conda-forge
 dependencies:
+  - python
   - matplotlib
   - numpy

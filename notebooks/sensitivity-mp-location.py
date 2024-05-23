@@ -48,7 +48,7 @@ drop_velocity = np.array([1e-3, 2.73e-3])
 # RHS boundary
 angle = 1  # gradient of initial condition
 RHSangle = 1
-RHSdh = -np.tan(RHSangle * np.pi / 180)
+RHSdh = 999 
 
 
 # In[5]:
@@ -61,7 +61,7 @@ xmin = 0
 xmax = 5000
 L = abs(xmax - xmin)
 dx = L / n
-cfl = 0.1
+cfl = 0.01
 
 hlim = 1e-5
 
