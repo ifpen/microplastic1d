@@ -3,7 +3,7 @@
 
 # Test of senstivity of 1D model
 
-
+import pickle
 import numpy as np
 import matplotlib.pyplot as plt
 import lib.solvers as mp
@@ -140,6 +140,9 @@ for cind, angle in enumerate(angles):
     all_qstot.append(qstot)
     all_qw.append(qw)
 
+all_file = f'output/sensitivity-slope.pkl'
+with open(all_file, 'wb') as picklefile:  
+    pickle.dump([all_time, all_qw, all_qs, all_qstot], picklefile)
 
 fig, axs = plt.subplots(3, figsize=[10, 6])
 labels = ['Water flux (m$^2$/sec)',
