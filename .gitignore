@@ -4,3 +4,12 @@ notebooks/lib/.ipynb_checkpoints/
 notebooks/lib/__pycache__/
 public/
 .ipynb_checkpoints/
+notebooks/hide_out.txt
+notebooks/loc_out.txt
+notebooks/log.txt
+notebooks/plots/sensitivity-hiding.png
+notebooks/res_out.txt
+notebooks/res_out1.txt
+notebooks/sensitivity-mp-location-p01.png
+notebooks/sensitivity-resolution-p01.png
+notebooks/slope_out.txt

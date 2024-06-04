@@ -35,7 +35,7 @@ elim = 0.01  # water height above which there is erosion, transport, and deposit
 
 
 # variables
-precip = 1e-1 / 3600  # constant single value m/sec
+precip = 1e-2 / 3600  # constant single value m/sec
 top_grain_proportions = np.array([0.0001, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
 grain_proportions = np.array([0.0000, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
 grain_sizes = np.array([0.0001, 6.3e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
@@ -46,8 +46,8 @@ drop_velocity = np.array([1e-3, 2.73e-3])
 
 
 # RHS boundary
-angle = 1  # gradient of initial condition
-RHSangle = 1
+angle = 0.1  # gradient of initial condition
+RHSangle = 0.1
 RHSdh = 999 
 
 
@@ -188,7 +188,7 @@ for cind, vdrop_mp in enumerate(vdrop_mps):
     axs[3].set_xlabel('Distance (m)')
 
 plt.tight_layout()
-#plt.savefig('plots/active-layer-erosion.png', dpi=300)
+plt.savefig('plots/active-layer-erosion.png', dpi=300)
 plt.show()
 
 
@@ -223,8 +223,8 @@ plt.show()
 
 
 fig, axs = plt.subplots(2, figsize=[10, 6])
-labels = ['Water flux (m$^2$/hr)',
-          'MP flux (mm$^2$/hr)',]
+labels = ['Water flux (m$^2$/sec)',
+          'MP flux (mm$^2$/sec)',]
 for k in range(len(vdrop_mps)):
     axs[0].plot(np.array(all_time[k]) / 3600, np.array(all_qw[k]) * 3600, color=colors[k])
     axs[1].plot(np.array(all_time[k]) / 3600, np.array(all_qs[k][1:, 0]) * 3600 * 1e6, color=colors[k])
@@ -240,7 +240,7 @@ for n in vdrop_mps:
     names.append(f'Fall velocity : {n}')
 axs[1].legend(names)
 plt.tight_layout()
-plt.savefig('sensitivity-mp-location.png', dpi=300)
+plt.savefig('sensitivity-mp-location-p01.png', dpi=300)
 plt.show()
 
 

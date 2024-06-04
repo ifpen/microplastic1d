@@ -5,7 +5,7 @@
 
 # In[1]:
 
-
+import pickle
 import numpy as np
 import matplotlib.pyplot as plt
 import lib.solvers as mp
@@ -24,7 +24,7 @@ s_p = rho_p/rho_w - 1
 rho_s = 2600  # sediment density
 s_s = rho_s/rho_w - 1
 n_mannings = 0.03  # Mannings roughness
-F = 0.99  # Froude number to limit water flux
+F = 0.8  # Froude number to limit water flux
 Cp = 2.4  # transport law coefficient for plastic
 Csuspmax = 0.4  # maximum proportion that can be suspended
 active_layer = 1  # thickness of active layer
@@ -35,15 +35,12 @@ elim = 0.01  # water height above which there is erosion, transport, and deposit
 
 
 # variables
-precip = 1e-2 / 3600  # constant single value m/sec
+precip = 0.01 / 3600  # constant single value m/sec
 
 top_grain_proportions = np.array([0.0001, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
 grain_proportions = np.array([0.0000, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
-grain_sizes = np.array([0.0001, 6.3e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
+grain_sizes = np.array([0.0003, 6.3e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
 drop_velocity = np.array([1e-3, 2.73e-3])
-
-
-# In[4]:
 
 
 # RHS boundary
@@ -52,20 +49,13 @@ RHSangle = 0.1
 RHSdh = 999  #-np.tan(RHSangle * np.pi / 180)
 
 
-# In[5]:
-
-
 # numerical
 tmax = 3600 * 10  # end time
 xmin = 0
 xmax = 5000
 L = abs(xmax - xmin)
 cfl = 0.01
-
 hlim = 0
-
-
-# In[6]:
 
 
 ns = [50, 200, 500]
@@ -76,7 +66,6 @@ all_qstot = []
 all_qw = []
 all_time = []
 
-fig, axs = plt.subplots(6, figsize=[12, 18])
 
 for cind, n in enumerate(ns):
 
@@ -165,64 +154,15 @@ for cind, n in enumerate(ns):
     all_qstot.append(qstot)
     all_qw.append(qw)
 
-    axs[0].plot(x, h, color=colors[cind])
-    axs[0].set_ylabel('Water depth (m)')
-    axs[1].plot(x, u, color=colors[cind])
-    axs[1].set_ylabel('Water velocity (m/sec)')
-    axs[2].plot(x, h_susp[:, 0], color=colors[cind])
-    axs[2].set_ylabel('Depth of suspended plastic (m)')
-    axs[3].plot(x, h_eroded[:, 0], color=colors[cind])
-    axs[3].set_ylabel('Plastic depth eroded (m)')
-    axs[4].plot(x, z - zintial, color=colors[cind])
-    axs[4].set_ylabel('Elevation difference (m)')
-    axs[5].plot(x, grains[:, 0] / np.sum(grains, axis=1), color=colors[cind])
-    axs[5].set_ylabel('Proportion plastic in active layer')
-    axs[5].set_xlabel('Distance (m)')
 
-names = []
-for n in ns:
-    names.append(f'res: {n}')
-axs[5].legend(names)
-plt.show()
-
-
-# In[7]:
-
-
-fig, axs = plt.subplots(10, figsize=[12, 18])
-labels = ['qw(m$^2$/hr)',
-          'qs (m$^2$/hr)',
-          'plastic (m$^2$/hr)',
-          'silt (m$^2$/hr)',
-          'very fine sand (m$^2$/hr)',
-          'fine sand (m$^2$/hr)',
-          'medium sand (m$^2$/hr)',
-          'coarse sand (m$^2$/hr)',
-          'granule (m$^2$/hr)',
-          'pebble (m$^2$/hr)']
-for k in range(len(ns)):
-    axs[0].plot(np.array(all_time[k]) / 3600, np.array(all_qw[k]) * 3600, color=colors[k])
-    axs[1].plot(np.array(all_time[k]) / 3600, np.array(all_qstot[k]) * 3600, color=colors[k])
-axs[0].set_ylabel(labels[0])
-axs[1].set_ylabel(labels[1])
-for i in range(8):
-    for k in range(len(ns)):
-        axs[i + 2].plot(np.array(all_time[k]) / 3600, np.array(all_qs[k][1:, i]) * 3600, color=colors[k])
-    axs[i + 2].set_ylabel(labels[i + 2])
-axs[i + 2].set_xlabel('time (hr)')
-names = []
-for n in ns:
-    names.append(f'res {n}')
-axs[i + 2].legend(names)
-plt.show()
-
-
-# In[11]:
+all_file = f'output/sensitivity-resolution.pkl'
+with open(all_file, 'wb') as picklefile:  
+    pickle.dump([all_time, all_qw, all_qs, all_qstot], picklefile)
 
 
 fig, axs = plt.subplots(2, figsize=[10, 6])
-labels = ['Water flux (m$^2$/hr)',
-          'MP flux (mm$^2$/hr)',]
+labels = ['Water flux (m$^2$/sec)',
+          'MP flux (mm$^2$/ec',]
 for k in range(len(ns)):
     axs[0].plot(np.array(all_time[k]) / 3600, np.array(all_qw[k]) * 3600, color=colors[k])
     axs[1].plot(np.array(all_time[k]) / 3600, np.array(all_qs[k][1:, 0]) * 3600 * 1e6, color=colors[k])
@@ -239,26 +179,13 @@ for n in ns:
     names.append(f'res {n}')
 axs[1].legend(names)
 plt.tight_layout()
-plt.savefig('sensitivity-resolution.png', dpi=300)
+plt.savefig('plots/sensitivity-resolution.png', dpi=300)
 plt.show()
 
 
-# In[9]:
+# Check
 
-
-np.array(all_qw[k][-1]) * 3600
-
-
-# In[10]:
-
-
+print(np.array(all_qw[k][-1]) * 3600)
 dzh = (z[-2] + h[-2] - z[-1] - h[-1]) / dx
 qss = np.power(h[-1], 5/3) / n_mannings * np.power(dzh, .5) * 3600
-qss
-
-
-# In[ ]:
-
-
-
-
+print(qss)
