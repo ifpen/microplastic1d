@@ -31,7 +31,7 @@ precip = 0.01 / 3600  # constant single value m/sec
 
 top_grain_proportions = np.array([0.0001, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
 grain_proportions = np.array([0.0000, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
-mp_size = [0.0001, 0.0003, 0.001]
+mp_size = [0.0001, 0.0003, 0.0005, 0.0008, 0.001]
 grain_sizes = np.array([0.0003, 6.3e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
 drop_velocity = np.array([1e-3, 2.73e-3])
 
@@ -55,7 +55,7 @@ all_qstot = []
 all_qw = []
 all_time = []
 
-for cind in range(3):
+for cind in range(len(mp_size)):
 
     grain_sizes[0] = mp_size[cind]
 
@@ -146,24 +146,3 @@ for cind in range(3):
 all_file = f'output/sensitivity-mpsize.pkl'
 with open(all_file, 'wb') as picklefile:  
     pickle.dump([all_time, all_qw, all_qs, all_qstot], picklefile)
-
-names = ['Silt rich', 'Sand rich', 'Gravel rich']
-colors = ['b', 'k', 'r']
-
-fig, axs = plt.subplots(2, figsize=[10, 6])
-labels = ['Water flux (m$^2$/sec)',
-          'MP flux (mm$^2$/sec)',]
-for k in range(3):
-    axs[0].plot(np.array(all_time[k]) / 3600, np.array(all_qw[k]) * 3600, color=colors[k])
-    axs[1].plot(np.array(all_time[k]) / 3600, np.array(all_qs[k][1:, 0]) * 3600 * 1e6, color=colors[k])
-axs[0].text(0, 28, '(a)', fontsize=12)
-axs[0].set_xlim(0, np.array(all_time[k]).max() / 3600)
-axs[0].set_ylabel(labels[0], fontsize=10)
-axs[1].text(0, 14, '(b)', fontsize=12)
-axs[1].set_xlim(0, np.array(all_time[k]).max() / 3600)
-axs[1].set_ylabel(labels[1], fontsize=10)
-axs[1].set_xlabel('Time (hr)', fontsize=10)
-axs[1].legend(names)
-plt.tight_layout()
-plt.savefig('plots/sensitivity-mpsize.png', dpi=300)
-plt.show()
