@@ -173,11 +173,11 @@ def Dmedian(grains, dsize):
     Ftot = np.sum(grains)
     cumtot = np.cumsum(grains)
     
-    i = 2
-    while (cumtot[i] < 0.5 * Ftot and i < 8):
+    i = 1
+    while (cumtot[i] < 0.5 * Ftot and i < 7):
         i = i + 1
     
-    if (i == 2):
+    if (i == 1):
         mind = np.log(dsize[i])
         maxd = np.log(dsize[i])
     else:
