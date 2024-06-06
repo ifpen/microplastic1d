@@ -39,7 +39,7 @@ precip = 0.01 / 3600  # constant single value m/sec
 
 top_grain_proportions = np.array([0.0001, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
 grain_proportions = np.array([0.0000, 0.3244, 0.2335, 0.2303, 0.1375, 0.0508, 0.0187, 0.0047])
-grain_sizes = np.array([0.0003, 6.3e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
+grain_sizes = np.array([0.0003, 63e-6, 1.25e-4, 2.5e-4, 5e-4, 0.001, 0.002, 0.064])
 drop_velocity = np.array([1e-3, 2.73e-3])
 
 
