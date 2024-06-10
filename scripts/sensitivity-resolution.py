@@ -44,7 +44,7 @@ drop_velocity = np.array([1e-3, 2.73e-3])
 
 
 # RHS boundary
-angle = 0.1  # gradient of initial condition
+angle = 1  # gradient of initial condition
 RHSangle = 0.1
 RHSdh = 999  #-np.tan(RHSangle * np.pi / 180)
 
@@ -155,7 +155,7 @@ for cind, n in enumerate(ns):
     all_qw.append(qw)
 
 
-all_file = f'output/sensitivity-resolution.pkl'
+all_file = f'output/sensitivity-resolution-a1.pkl'
 with open(all_file, 'wb') as picklefile:  
     pickle.dump([all_time, all_qw, all_qs, all_qstot], picklefile)
 
@@ -179,7 +179,7 @@ for n in ns:
     names.append(f'res {n}')
 axs[1].legend(names)
 plt.tight_layout()
-plt.savefig('plots/sensitivity-resolution.png', dpi=300)
+plt.savefig('plots/sensitivity-resolution-a1.png', dpi=300)
 plt.show()
 
 

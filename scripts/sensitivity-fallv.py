@@ -48,7 +48,7 @@ hlim = 0
 
 
 #slope
-angle = 0.1
+angle = 1
 
 all_qs = []
 all_qstot = []
@@ -143,6 +143,6 @@ for cind in range(len(mp_fall)):
     all_qw.append(qw)
 
 
-all_file = f'output/sensitivity-vfall.pkl'
+all_file = f'output/sensitivity-vfall-a1.pkl'
 with open(all_file, 'wb') as picklefile:  
     pickle.dump([all_time, all_qw, all_qs, all_qstot], picklefile)
