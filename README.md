@@ -32,4 +32,4 @@ The 1D model uses the method described in [Van De Weil et al. (2007)](http://dx.
 
 ### Notebooks that are used to plot Figures 3 and 4 in Esurf publication
 
-If you came here from the article, "A numerical model of microplastic erosion, transport, and deposition for fluvial systems, then the notebook to generate Figure 3 is, `./noteboooks/sensitivity-resolution.ipynb` , and the for Figure 4 it is, `./notebooks/grain-size-distribution.ipynb`.
+If you came here from the article, "A numerical model of microplastic erosion, transport, and deposition for fluvial systems", then the notebook to generate Figure 3 is, `./noteboooks/sensitivity-resolution.ipynb` , and the for Figure 4 it is, `./notebooks/grain-size-distribution.ipynb`.
